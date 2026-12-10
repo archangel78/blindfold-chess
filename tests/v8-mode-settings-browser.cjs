@@ -1,0 +1,60 @@
+'use strict';
+const a=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'/home/sol/.local/lib/node_modules/playwright');
+const files=path.join(__dirname,'../public');
+const server=http.createServer((q,r)=>{
+ const leaf=new URL(q.url,'http://local/').pathname.split('/').at(-1)||'index.html';
+ if(!/^[a-z0-9-]+\.(html|js|css)$/.test(leaf)||!fs.existsSync(path.join(files,leaf)))return r.writeHead(404).end();
+ const type={js:'application/javascript',css:'text/css',html:'text/html; charset=utf-8'}[leaf.split('.').at(-1)];
+ r.writeHead(200,{'Content-Type':type}).end(fs.readFileSync(path.join(files,leaf)));
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true});
+ const base=process.argv[2]||'http://127.0.0.1:'+server.address().port+'/';
+ try{
+  const p=await browser.newPage({viewport:{width:360,height:710},isMobile:true,hasTouch:true});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.clock.install();
+  await p.addInitScript(()=>{if(!localStorage.getItem('bim.v5.settings'))localStorage.setItem('bim.v5.settings',JSON.stringify({v:5,finishHelp:3}));});
+  const route=k=>p.locator('[data-route="'+k+'"]'),act=k=>p.locator('[data-click="'+k+'"]');
+  const tap=name=>p.getByRole('button',{name,exact:true}).tap();
+  const press=name=>p.getByRole('button',{name,exact:true}).getAttribute('aria-pressed');
+  const sheet=p.getByRole('dialog');
+  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('bim.v5.settings')));
+  const id=async()=>(await state()).finishLast.id;
+  const study=()=>p.getByRole('heading',{name:'Study the board',exact:true});
+  const board=()=>p.locator('main .board .piece').count();
+  async function fit(){a.ok(await sheet.isVisible());a.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);const b=await sheet.boundingBox();a.ok(b.x>=0&&b.x+b.width<=361);}
+  await p.goto(base);
+  await route('settings').tap();a.equal(await act('game-tools').count(),0);a.equal(await act('pref-finishHelp').count(),0);
+  await p.goBack();await route('finish').tap();await study().waitFor();
+  const first=await id();await p.clock.runFor(4000);a.equal(await id(),first);a.ok(await board()>0);a.equal(await p.locator('#finish-clock').count(),0);
+  await tap('Blind Finish settings');await fit();a.equal(await press('No timer'),'true');
+  a.equal(await act('pref-runSide').count(),0);
+  await tap('2 seconds');a.equal(await press('2 seconds'),'true');
+  await p.keyboard.press('Escape');a.equal(await sheet.count(),0);
+  a.equal(await p.getByRole('button',{name:'Blind Finish settings'}).evaluate(el=>document.activeElement===el),true);
+  await p.clock.runFor(3000);a.ok(await board()>0);a.equal(await id(),first);
+  await act('finish-next').tap();a.notEqual(await id(),first);a.ok(await p.locator('#finish-clock').isVisible());
+  await tap('Blind Finish settings');await p.clock.runFor(3000);a.ok(await study().isVisible());
+  await tap('Done');await p.clock.runFor(2200);a.equal(await p.locator('main .board').count(),0);
+  let cue=await p.locator('.finish-cue').innerText();
+  await tap('Blind Finish settings');a.equal(await press('2 seconds'),'true');
+  await tap('No timer');await tap('Done');a.equal(await p.locator('.finish-cue').innerText(),cue);
+  await act('finish-next').tap();await p.clock.runFor(3000);a.ok(await board()>0);
+  a.equal((await state()).finishClockOptIn,false);
+  await p.goBack();await route('run').tap();
+  const target=await p.locator('main h1 strong').innerText();
+  await tap('Square Run settings');await fit();a.equal(await act('pref-finishHelp').count(),0);
+  await tap('Black');await tap('Hide');await tap('Done');
+  a.equal(await p.locator('main h1 strong').innerText(),target);a.equal(await board(),32);
+  await p.goBack();await route('run').tap();a.equal(await board(),0);a.match(await p.locator('.run-head').innerText(),/Black side/i);
+  await p.goBack();await route('play').tap();
+  await tap('Play settings');a.equal(await act('pref-runSide').count(),0);
+  a.equal(await sheet.getByRole('heading',{name:'Play settings',exact:true}).count(),1);await tap('Close');
+  await p.goBack();await route('finish').tap();await p.evaluate(()=>document.documentElement.style.fontSize='32px');
+  await tap('Blind Finish settings');await fit();await tap('Done');
+  a.deepEqual(errors,[]);
+  console.log('V8_CONTEXT_SETTINGS_OK: no old timer by default, explicit opt-in on next round and pause under the modal, no draft reset, only current mode choices, next-run Square Run options, 200% fit.');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,84 @@
+/* Blind Finish result: one reward, one clear way forward. */
+.tactic-result.finish-celebrate {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  justify-content: stretch;
+  text-align: center;
+  gap: 7px;
+  margin: 16px 0 18px;
+  padding: 29px 16px 27px;
+  border: 1px solid #493653;
+  border-radius: 23px;
+  color: #fffaf2;
+  background: radial-gradient(ellipse at 50% 16%, #60415d 0%, #3d284d 47%, #322345 100%);
+}
+.finish-celebrate::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  opacity: .36;
+  background:
+    radial-gradient(ellipse at center 31%, transparent 63px, #f8daaa66 64px, transparent 65px),
+    radial-gradient(ellipse at center 31%, transparent 82px, #f8daaa3d 83px, transparent 84px);
+}
+.finish-celebrate h1 {
+  color: #fffaf2;
+  text-wrap: balance;
+}
+.finish-celebrate p {
+  color: #f0dce9;
+  font-size: .94rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.finish-celebrate .finish-emblem {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 9px;
+  border: 1px solid #ffdf9b;
+  border-radius: 50%;
+  color: #382640;
+  background: #f9dfa5;
+  box-shadow: 0 0 0 5px #f9dfa526;
+}
+.finish-emblem svg { width: 32px; height: 32px; }
+.finish-emblem::before,
+.finish-emblem::after {
+  position: absolute;
+  content: "";
+  width: 8px;
+  aspect-ratio: 1;
+  background: #f7dfa7;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.finish-emblem::before { inset: -6px -16px auto auto; }
+.finish-emblem::after { inset: auto auto -4px -15px; width: 6px; }
+.finish-celebrate[data-result="shown"] .finish-emblem {
+  background: #ead7e8;
+  border-color: #ead7e8;
+  box-shadow: none;
+}
+.finish-celebrate[data-result="shown"] .finish-emblem::before,
+.finish-celebrate[data-result="shown"] .finish-emblem::after { content: none; }
+.finish-next { min-height: 51px; }
+.finish-review-action { display: grid; justify-content: center; margin-top: 5px; }
+.finish-review { min-height: 44px; padding: 8px 21px; }
+@media (prefers-reduced-motion: no-preference) {
+  .finish-celebrate .finish-emblem.is-new {
+    animation: finish-award .53s cubic-bezier(.16,.69,.36,1) both;
+  }
+  @keyframes finish-award {
+    0% { transform: scale(.74); opacity: .38; }
+    69% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+}

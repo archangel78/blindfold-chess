@@ -1,0 +1,1 @@
+{"private":true,"name":"board-in-mind","devDependencies":{"chess.js":"1.4.0"},"scripts":{"engine":"node scripts/vendor-engine.cjs","puzzles":"node scripts/validate-puzzles.cjs","test":"node --test tests/chess-engine.cjs tests/play-v5.cjs"}}

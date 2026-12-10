@@ -1,0 +1,2 @@
+# Preserve whitespace in the reproducibly wrapped upstream CJS artifact.
+public/chess-engine.js -whitespace
